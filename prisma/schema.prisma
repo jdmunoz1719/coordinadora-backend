@@ -2,8 +2,8 @@
 
 // SCHEMA PRISMA - Plataforma de Gestión de Incidentes
 // BD Principal: PostgreSQL
-// Modela: Eventos, Incidentes, Alertas, Notificaciones
-// Incluye: Tablas maestras, auditoría, relaciones N:N
+// Modela: Eventos, Incidentes, Alertas
+// Incluye: Tablas maestras, relaciones N:N
 // Ejecutar npx prisma migrate dev --name init
 generator client {
   provider = "prisma-client-js"
@@ -11,7 +11,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ============================================================
@@ -97,26 +96,9 @@ model IncidentStatus {
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   // Relaciones inversas
-  previousStatusHistories IncidentStatusHistory[] @relation("PreviousStatus")
-  newStatusHistories      IncidentStatusHistory[] @relation("NewStatus")
+  StatusHistories      IncidentStatusHistory[] @relation("Status")
 
   @@map("incident_statuses")
-}
-
-// Prioridades de incidentes basadas en impacto de negocio.
-// Diferente a severidad técnica.
-// Ejemplo: Evento HIGH que afecta feature experimental puede ser P3
-model IncidentPriority {
-  id        Int      @id @default(autoincrement())
-  code      String   @unique @db.VarChar(20)
-  name      String   @db.VarChar(100)
-  level     Int // 1-5
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@unique([level])
-  @@map("incident_priorities")
 }
 
 // Usuarios del sistema.
@@ -131,9 +113,7 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relaciones inversas
-  assignedIncidents Incident[]              @relation("IncidentAssignedTo")
-  statusHistories   IncidentStatusHistory[]
-  auditLogs         AuditLog[]
+  assignedIncidents Incident[] @relation("IncidentAssignedTo")
 
   @@map("users")
 }
@@ -190,16 +170,17 @@ model Event {
 // Incidentes creados en el sistema.
 // Agregación de uno o más eventos relacionados.
 model Incident {
-  id            String           @id @default(uuid())
-  title         String           @db.VarChar(255)
-  description   String           @db.Text
-  applicationId String           @map("application_id")
-  application   Application      @relation(fields: [applicationId], references: [id])
-  severityId    Int              @map("severity_id")
-  severity      SeverityLevel    @relation(fields: [severityId], references: [id])
-  assignedToId  String?          @map("assigned_to_id")
-  assignedTo    User?            @relation("IncidentAssignedTo", fields: [assignedToId], references: [id])
-  createdAt     DateTime         @default(now()) @map("created_at")
+  id                String        @id @default(uuid())
+  title             String        @db.VarChar(255)
+  description       String        @db.Text
+  currentStatusId   Int           @map("current_status_id")
+  applicationId     String        @map("application_id")
+  application       Application   @relation(fields: [applicationId], references: [id])
+  severityId        Int           @map("severity_id")
+  severity          SeverityLevel @relation(fields: [severityId], references: [id])
+  assignedToId      String?       @map("assigned_to_id")
+  assignedTo        User?         @relation("IncidentAssignedTo", fields: [assignedToId], references: [id])
+  createdAt         DateTime      @default(now()) @map("created_at")
 
   // Relaciones inversas
   events        IncidentEvent[]
@@ -254,37 +235,12 @@ model IncidentStatusHistory {
   id               String          @id @default(uuid())
   incidentId       String          @map("incident_id")
   incident         Incident        @relation(fields: [incidentId], references: [id], onDelete: Cascade)
-  previousStatusId Int?            @map("previous_status_id")
-  previousStatus   IncidentStatus? @relation("PreviousStatus", fields: [previousStatusId], references: [id])
-  newStatusId      Int             @map("new_status_id")
-  newStatus        IncidentStatus  @relation("NewStatus", fields: [newStatusId], references: [id])
-  changedById      String?         @map("changed_by_id")
-  changedBy        User?           @relation(fields: [changedById], references: [id])
+  statusId         Int             @map("status_id")
+  status           IncidentStatus  @relation("Status", fields: [statusId], references: [id])
   changeReason     String?         @map("change_reason") @db.Text
   changedAt        DateTime        @default(now()) @map("changed_at")
 
   @@index([incidentId, changedAt(sort: Desc)])
   @@index([changedAt(sort: Desc)])
   @@map("incident_status_history")
-}
-
-// Log de auditoría general del sistema.
-// Registra CREATE, UPDATE, DELETE, ACKNOWLEDGE, etc.
-model AuditLog {
-  id         BigInt   @id @default(autoincrement())
-  entityType String   @map("entity_type") @db.VarChar(100)
-  entityId   String   @map("entity_id") @db.VarChar(100)
-  action     String   @db.VarChar(50)
-  userId     String?  @map("user_id")
-  user       User?    @relation(fields: [userId], references: [id])
-  oldValues  Json?    @map("old_values")
-  newValues  Json?    @map("new_values")
-  ipAddress  String?  @map("ip_address") @db.VarChar(45)
-  userAgent  String?  @map("user_agent") @db.Text
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  @@index([entityType, entityId])
-  @@index([userId, createdAt(sort: Desc)])
-  @@index([createdAt(sort: Desc)])
-  @@map("audit_logs")
 }

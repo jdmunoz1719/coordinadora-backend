@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ApplicationException } from '../../../../shared/exceptions/application.exception';
-import { IApplicationRepository } from '../../../../features/applications/application/ports/application-repository.port';
-import { ISeverityLevelRepository } from '../../../../features/severity-levels/application/ports/severity-level-repository.port';
+
+import { IApplicationRepository } from 'src/features/applications/application/ports/application-repository.port';
+import { ISeverityLevelRepository } from 'src/features/severity-levels/application/ports/severity-level-repository.port';
+import { ApplicationException } from 'src/shared/exceptions/application.exception';
 import { IAlertRepository } from '../../application/ports/alert-repository.port';
-import { Alert } from '../../domain/entities/alert.entity';
-import { CreateAlertDto } from '../dtos/create-alert.dto';
-import { AlertResponseDto } from '../dtos/alert-response.dto';
+import { AlertEntity } from '../../domain/entities/alert.entity';
+import { CreateAlertDto } from '../../presentation/dtos/create-alert.dto';
 
 @Injectable()
 export class CreateAlertUseCase {
@@ -15,10 +15,10 @@ export class CreateAlertUseCase {
     private severityLevelRepository: ISeverityLevelRepository,
   ) {}
 
-  async execute(dto: CreateAlertDto): Promise<AlertResponseDto> {
+  async execute(dto: CreateAlertDto): Promise<string> {
     await this.validateMasterData(dto);
 
-    const alert = Alert.create({
+    const alert = AlertEntity.create({
       severityId: dto.severityId,
       statusId: dto.statusId,
       applicationId: dto.applicationId,
@@ -26,7 +26,8 @@ export class CreateAlertUseCase {
     });
 
     await this.alertRepository.create(alert);
-    return this.toResponse(alert);
+
+    return alert.getId().toString();
   }
 
   private async validateMasterData(dto: CreateAlertDto): Promise<void> {
@@ -45,17 +46,5 @@ export class CreateAlertUseCase {
         'SEVERITY_NOT_FOUND',
         `SeverityLevel '${dto.severityId}' not found or inactive`,
       );
-  }
-
-  private toResponse(alert: Alert): AlertResponseDto {
-    const props = alert.toPrimitives();
-    return {
-      id: props.id.value,
-      severityId: props.severityId,
-      statusId: props.statusId,
-      applicationId: props.applicationId,
-      sourceEventId: props.sourceEventId,
-      createdAt: props.createdAt.toISOString(),
-    };
   }
 }

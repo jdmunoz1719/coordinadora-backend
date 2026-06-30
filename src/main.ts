@@ -13,9 +13,9 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { FastifyIoAdapter } from './shared/adapters/fastify-io.adapter';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { FastifyIoAdapter } from './shared/adapters/fastify-io.adapter';
 import { LoggerService } from './shared/services/logger.service';
 
 /**
@@ -94,28 +94,17 @@ async function bootstrap() {
       'API de Gestión de Incidentes Operacionales - Documento interactivo en /api/docs',
     )
     .setVersion('1.0.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        description: 'Token JWT para autenticación',
-      },
-      'bearer',
-    )
     .addServer(process.env.API_URL || 'http://localhost:3001', 'Servidor API')
-    .addTag('Eventos', 'Registro y gestión de eventos operacionales')
-    .addTag('Incidentes', 'Creación y administración de incidentes')
-    .addTag('Alertas', 'Procesamiento asíncrono de alertas')
-    .addTag('Analytics', 'Métricas y tendencias del dashboard')
-    .addTag('Notificaciones', 'Gestión de notificaciones')
-    .addTag('Health', 'Endpoints de salud de la aplicación')
+    .addTag('Eventos', 'Registro y consulta de eventos operacionales del sistema')
+    .addTag('Incidentes', 'Creación y administración de incidentes operacionales')
+    .addTag('Alertas', 'Consulta de alertas generadas automáticamente por eventos críticos')
+    .addTag('Maestros', 'Datos de referencia: aplicaciones, tipos de evento, severidades y estados')
+    .addTag('Métricas', 'Indicadores globales del sistema para el panel de control')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
-      persistAuthorization: true,
       filter: true,
       showRequestHeaders: true,
       defaultModelsExpandDepth: 1,

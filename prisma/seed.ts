@@ -23,6 +23,7 @@ async function main() {
   const severities = await Promise.all([
     prisma.severityLevel.create({
       data: {
+        id: 1,
         code: 'INFO',
         name: 'Información',
         color: '#0000FF',
@@ -32,6 +33,7 @@ async function main() {
 
     prisma.severityLevel.create({
       data: {
+        id: 2,
         code: 'LOW',
         name: 'Bajo',
         color: '#00AA00',
@@ -40,6 +42,7 @@ async function main() {
     }),
     prisma.severityLevel.create({
       data: {
+        id: 3,
         code: 'MEDIUM',
         name: 'Medio',
         color: '#FFAA00',
@@ -48,6 +51,7 @@ async function main() {
     }),
     prisma.severityLevel.create({
       data: {
+        id: 4,
         code: 'HIGH',
         name: 'Alto',
         color: '#FF6B00',
@@ -56,6 +60,7 @@ async function main() {
     }),
     prisma.severityLevel.create({
       data: {
+        id: 5,
         code: 'CRITICAL',
         name: 'Crítico',
         color: '#FF0000',
@@ -75,6 +80,7 @@ async function main() {
   const eventTypes = await Promise.all([
     prisma.eventType.create({
       data: {
+        id: 1,
         code: 'ERROR',
         name: 'Error',
         description: 'Error en aplicación',
@@ -82,6 +88,7 @@ async function main() {
     }),
     prisma.eventType.create({
       data: {
+        id: 2,
         code: 'WARNING',
         name: 'Advertencia',
         description: 'Advertencia del sistema',
@@ -89,6 +96,7 @@ async function main() {
     }),
     prisma.eventType.create({
       data: {
+        id: 3,
         code: 'INFO',
         name: 'Información',
         description: 'Evento informativo',
@@ -96,6 +104,7 @@ async function main() {
     }),
     prisma.eventType.create({
       data: {
+        id: 4,
         code: 'SECURITY',
         name: 'Seguridad',
         description: 'Evento de seguridad',
@@ -114,98 +123,57 @@ async function main() {
   const statuses = await Promise.all([
     prisma.incidentStatus.create({
       data: {
+        id: 1,
         code: 'OPEN',
         name: 'Abierto',
         color: '#FF0000',
         sequence: 1,
-        allowTransitionsTo: JSON.stringify(['IN_PROGRESS', 'ON_HOLD']),
+        allowTransitionsTo: ['IN_PROGRESS', 'ON_HOLD'],
       },
     }),
     prisma.incidentStatus.create({
       data: {
+        id: 2,
         code: 'IN_PROGRESS',
         name: 'En Progreso',
         color: '#FFAA00',
         sequence: 2,
-        allowTransitionsTo: JSON.stringify(['ON_HOLD', 'RESOLVED', 'OPEN']),
+        allowTransitionsTo: ['ON_HOLD', 'RESOLVED', 'OPEN'],
       },
     }),
     prisma.incidentStatus.create({
       data: {
+        id: 3,
         code: 'ON_HOLD',
         name: 'En Espera',
         color: '#FFC700',
         sequence: 3,
-        allowTransitionsTo: JSON.stringify(['IN_PROGRESS', 'OPEN']),
+        allowTransitionsTo: ['IN_PROGRESS', 'OPEN'],
       },
     }),
     prisma.incidentStatus.create({
       data: {
+        id: 4,
         code: 'RESOLVED',
         name: 'Resuelto',
         color: '#00AA00',
         sequence: 4,
-        allowTransitionsTo: JSON.stringify(['CLOSED']),
+        allowTransitionsTo: ['CLOSED'],
       },
     }),
     prisma.incidentStatus.create({
       data: {
+        id: 5,
         code: 'CLOSED',
         name: 'Cerrado',
         color: '#0000FF',
         sequence: 5,
-        allowTransitionsTo: JSON.stringify([]),
+        allowTransitionsTo: [],
       },
     }),
   ]);
 
   console.log(`${statuses.length} Incident Statuses creados\n`);
-
-  // ============================================================
-  // INCIDENT PRIORITIES
-  // ============================================================
-  console.log('Insertando Incident Priorities...');
-  await prisma.incidentPriority.deleteMany({});
-
-  const priorities = await Promise.all([
-    prisma.incidentPriority.create({
-      data: {
-        code: 'P0',
-        name: 'Crítica',
-        level: 5,
-      },
-    }),
-    prisma.incidentPriority.create({
-      data: {
-        code: 'P1',
-        name: 'Alta',
-        level: 4,
-      },
-    }),
-    prisma.incidentPriority.create({
-      data: {
-        code: 'P2',
-        name: 'Media',
-        level: 3,
-      },
-    }),
-    prisma.incidentPriority.create({
-      data: {
-        code: 'P3',
-        name: 'Baja',
-        level: 2,
-      },
-    }),
-    prisma.incidentPriority.create({
-      data: {
-        code: 'P4',
-        name: 'Muy Baja',
-        level: 1,
-      },
-    }),
-  ]);
-
-  console.log(`${priorities.length} Incident Priorities creados\n`);
 
   // ============================================================
   // ALERT STATUSES
@@ -216,6 +184,7 @@ async function main() {
   const alertStatuses = await Promise.all([
     prisma.alertStatus.create({
       data: {
+        id: 1,
         code: 'PENDING',
         name: 'Pendiente',
         description: 'Alerta pendiente de procesar',
@@ -223,6 +192,7 @@ async function main() {
     }),
     prisma.alertStatus.create({
       data: {
+        id: 2,
         code: 'PROCESSED',
         name: 'Procesada',
         description: 'Alerta procesada',
@@ -230,6 +200,7 @@ async function main() {
     }),
     prisma.alertStatus.create({
       data: {
+        id: 3,
         code: 'ACKNOWLEDGED',
         name: 'Reconocida',
         description: 'Alerta reconocida por usuario',
@@ -237,6 +208,7 @@ async function main() {
     }),
     prisma.alertStatus.create({
       data: {
+        id: 4,
         code: 'RESOLVED',
         name: 'Resuelta',
         description: 'Alerta resuelta',
@@ -346,7 +318,6 @@ async function main() {
   console.log(`  • Severity Levels: ${severities.length}`);
   console.log(`  • Event Types: ${eventTypes.length}`);
   console.log(`  • Incident Statuses: ${statuses.length}`);
-  console.log(`  • Incident Priorities: ${priorities.length}`);
   console.log(`  • Alert Statuses: ${alertStatuses.length}`);
   console.log(`  • Applications: ${applications.length}`);
   console.log(`  • Users: ${users.length}\n`);

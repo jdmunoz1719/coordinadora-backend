@@ -8,8 +8,7 @@
  * - Módulos de configuración global
  */
 
-import { BullModule } from '@nestjs/bull';
-import { CacheModule } from '@nestjs/cache-manager';
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
@@ -23,8 +22,8 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { LoggerService } from './shared/services/logger.service';
 
 // Importar módulos de infraestructura
-import { PrismaModule } from './infrastructure/database/postgres/prisma.module';
-import { RedisModule } from './infrastructure/database/redis/redis.module';
+import { PrismaModule } from './core/infrastructure/database/postgres/prisma.module';
+import { RedisModule } from './core/infrastructure/database/redis/redis.module';
 
 // Reference Data Features (Master Data)
 import { AlertStatusesModule } from './features/alert-statuses/alert-statuses.module';
@@ -37,11 +36,9 @@ import { UsersModule } from './features/users/users.module';
 // Importar módulos de características (Features)
 import { APP_FILTER } from '@nestjs/core';
 import { AlertsModule } from './features/alerts/alerts.module';
-import { AnalyticsModule } from './features/analytics/analytics.module';
 import { EventsModule } from './features/events/events.module';
-import { HealthModule } from './features/health/health.module';
-import { IncidentEventsModule } from './features/incident-events/incident-events.module';
 import { IncidentsModule } from './features/incidents/incidents.module';
+import { MetricsModule } from './features/metrics/metrics.module';
 import { SharedModule } from './shared/shared.module';
 
 /**
@@ -57,8 +54,6 @@ import { SharedModule } from './shared/shared.module';
  * ├── EventsModule (BC Events)
  * ├── IncidentsModule (BC Incidents)
  * ├── AlertsModule (BC Alerts)
- * ├── NotificationsModule (BC Notifications)
- * └── HealthModule (health checks)
  */
 @Module({
   imports: [
@@ -77,24 +72,6 @@ import { SharedModule } from './shared/shared.module';
     }),
 
     /**
-     * CacheModule: Caché con Redis.
-     *
-     * Permite usar decorators como:
-     * @Cacheable()
-     * @CacheEvict()
-     */
-    CacheModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: async (configService: ConfigService) => ({
-        isGlobal: true,
-        ttl: 60 * 5, // 5 minutos por defecto
-        store: 'redis',
-        url: configService.get('REDIS_URL'),
-      }),
-    }),
-
-    /**
      * BullModule: Colas de trabajo con Redis.
      *
      * Permite procesar jobs asincronamente:
@@ -106,17 +83,18 @@ import { SharedModule } from './shared/shared.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        redis: {
+        connection: {
           host: configService.get('REDIS_HOST'),
           port: configService.get('REDIS_PORT'),
           password: configService.get('REDIS_PASSWORD'),
           db: configService.get('REDIS_DB'),
+          maxRetriesPerRequest: null,
+          enableReadyCheck: false,
         },
-        prefix: 'incidents-platform', // Prefijo para keys
         defaultJobOptions: {
-          removeOnComplete: true, // Eliminar jobs completados
-          removeOnFail: false, // Mantener jobs fallidos
-          attempts: 3, // Reintentar 3 veces
+          removeOnComplete: true,
+          removeOnFail: false,
+          attempts: 3,
           backoff: {
             type: 'exponential',
             delay: 2000,
@@ -163,14 +141,6 @@ import { SharedModule } from './shared/shared.module';
      */
 
     /**
-     * Health Feature: Endpoints de salud de la aplicación.
-     * GET /health - Health check
-     * GET /health/ready - Readiness check
-     * GET /health/live - Liveness check
-     */
-    HealthModule,
-
-    /**
      * Events Feature: Registro de eventos operacionales.
      */
     EventsModule,
@@ -181,15 +151,10 @@ import { SharedModule } from './shared/shared.module';
     IncidentsModule,
 
     /**
-     * IncidentEvents Feature: Relaciones entre incidentes y eventos.
-     */
-    IncidentEventsModule,
-
-    /**
      * Alerts Feature: Procesamiento asincrónico de alertas.
      */
     AlertsModule,
-    AnalyticsModule,
+    MetricsModule,
     SharedModule,
   ],
 

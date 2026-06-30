@@ -5,7 +5,7 @@ export interface AlertStatusProps {
   isActive: boolean;
 }
 
-export class AlertStatus {
+export class AlertStatusEntity {
   private readonly props: AlertStatusProps;
 
   constructor(props: AlertStatusProps) {

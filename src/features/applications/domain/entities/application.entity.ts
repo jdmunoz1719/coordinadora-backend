@@ -8,7 +8,7 @@ export interface ApplicationProps {
   description?: string;
 }
 
-export class Application {
+export class ApplicationEntity {
   private readonly props: ApplicationProps;
 
   constructor(props: ApplicationProps) {

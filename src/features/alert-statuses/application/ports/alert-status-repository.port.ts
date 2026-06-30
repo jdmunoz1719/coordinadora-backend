@@ -1,6 +1,5 @@
-import { AlertStatus } from '../../domain/entities/alert-status.entity';
+import { AlertStatusListItemDto } from './dtos/alert-status-list-item.dto';
 
 export abstract class IAlertStatusRepository {
-  abstract findById(id: number): Promise<AlertStatus | null>;
-  abstract findAll(): Promise<AlertStatus[]>;
+  abstract findAll(): Promise<AlertStatusListItemDto[]>;
 }

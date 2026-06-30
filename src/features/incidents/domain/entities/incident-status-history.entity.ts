@@ -1,23 +1,13 @@
-import { IncidentStatus } from 'src/features/incident-statuses/domain/entities/incident-status.entity';
-import { User } from 'src/features/users/domain/entities/user.entity';
-import { Incident } from './incident.entity';
 
 export interface IncidentStatusHistoryProps {
-  id: string;
-  incidentId: string;
-  previousStatusId?: number;
-  newStatusId: number;
-  changedById: string;
   changeReason?: string;
+  statusId: number;
+  incidentId: string;
   changedAt: Date;
-  // Relations (hydrated on demand by repository)
-  incident?: Incident;
-  previousStatus?: IncidentStatus;
-  newStatus?: IncidentStatus;
-  changedBy?: User;
+  id: string;
 }
 
-export class IncidentStatusHistory {
+export class IncidentStatusHistoryEntity {
   private readonly props: IncidentStatusHistoryProps;
 
   constructor(props: IncidentStatusHistoryProps) {
@@ -26,8 +16,8 @@ export class IncidentStatusHistory {
 
   static create(
     props: Omit<IncidentStatusHistoryProps, 'id' | 'changedAt'>,
-  ): IncidentStatusHistory {
-    return new IncidentStatusHistory({
+  ): IncidentStatusHistoryEntity {
+    return new IncidentStatusHistoryEntity({
       ...props,
       id: crypto.randomUUID(),
       changedAt: new Date(),
@@ -42,16 +32,8 @@ export class IncidentStatusHistory {
     return this.props.incidentId;
   }
 
-  getNewStatusId(): number {
-    return this.props.newStatusId;
-  }
-
-  getNewStatus(): IncidentStatus | undefined {
-    return this.props.newStatus;
-  }
-
-  getChangedBy(): User | undefined {
-    return this.props.changedBy;
+  getStatusId(): number {
+    return this.props.statusId;
   }
 
   toPrimitives(): IncidentStatusHistoryProps {

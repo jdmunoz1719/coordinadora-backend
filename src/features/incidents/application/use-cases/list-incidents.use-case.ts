@@ -1,24 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { PaginationQueryDto } from 'src/common/dtos/pagination-query.dto';
-import { IIncidentRepository, IncidentPagination } from '../../application/ports/incident-repository.port';
-import { IncidentResponseDto } from '../dtos/incident-response.dto';
-import { toIncidentResponseDto } from '../mappers/incident.mapper';
+import { PaginationResponseDto } from 'src/core/application/dtos/pagination-response.dto';
+import { IIncidentRepository } from '../../application/ports/incident-repository.port';
+import { ListIncidentsFilterDto } from '../../presentation/dtos/list-incidents-filter.dto';
+import { IncidentListItemDto } from '../ports/dtos/incident-list-item.dto';
 
 @Injectable()
 export class ListIncidentsUseCase {
   constructor(private incidentRepository: IIncidentRepository) {}
 
   async execute(
-    filter: PaginationQueryDto,
-  ): Promise<{ items: IncidentResponseDto[]; total: number }> {
-    const pagination: IncidentPagination = {
-      page: filter.page || 1,
-      limit: filter.limit || 10,
-    };
-    const result = await this.incidentRepository.findAll(pagination);
-    return {
-      items: result.items.map(toIncidentResponseDto),
-      total: result.total,
-    };
+    filter: ListIncidentsFilterDto,
+  ): Promise<PaginationResponseDto<IncidentListItemDto>> {
+    return await this.incidentRepository.findAll(filter);
   }
 }

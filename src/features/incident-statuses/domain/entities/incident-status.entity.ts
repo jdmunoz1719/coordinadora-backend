@@ -9,7 +9,7 @@ export interface IncidentStatusProps {
   allowTransitionsTo?: string;
 }
 
-export class IncidentStatus {
+export class IncidentStatusEntity {
   private readonly props: IncidentStatusProps;
 
   constructor(props: IncidentStatusProps) {
@@ -40,7 +40,7 @@ export class IncidentStatus {
     return this.props.description;
   }
 
-  getAllowTransitionsTo(): Object | undefined {
+  getAllowTransitionsTo(): string[] | undefined {
     return this.props.allowTransitionsTo
       ? JSON.parse(this.props.allowTransitionsTo)
       : undefined;

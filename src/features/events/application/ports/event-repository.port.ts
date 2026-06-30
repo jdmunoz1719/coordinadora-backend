@@ -1,18 +1,18 @@
-import { PaginationQueryDto } from 'src/common/dtos/pagination-query.dto';
-import { Event } from '../../domain/entities/event.entity';
-
-export interface EventFilters {
-  applicationId?: string;
-  eventTypeId?: number;
-  severityId?: number;
-  dateFrom?: Date;
-  dateTo?: Date;
-}
+import { PaginationResponseDto } from 'src/core/application/dtos/pagination-response.dto';
+import { EventEntity } from '../../domain/entities/event.entity';
+import { ListEventsFilterDto } from '../../presentation/dtos/list-events-filter.dto';
+import { EventListItemDto } from './dtos/event-list-item.dto';
+import { TotalEventsByApplicationDto } from './dtos/total-events-by-application.dto';
+import { TotalEventsBySeverityDto } from './dtos/total-events-by-severity.dto';
 
 export abstract class IEventRepository {
-  abstract create(event: Event): Promise<void>;
-  abstract findByIds(ids: string[]): Promise<Event[]>;
+  abstract create(event: EventEntity): Promise<void>;
+  abstract existsByIds(ids: string[]): Promise<string[]>;
   abstract findAll(
-    filter: PaginationQueryDto,
-  ): Promise<{ items: Event[]; total: number }>;
+    filter: ListEventsFilterDto,
+  ): Promise<PaginationResponseDto<EventListItemDto>>;
+
+  abstract totalEventsByApplication(): Promise<TotalEventsByApplicationDto[]>;
+
+  abstract totalEventsBySeverity(): Promise<TotalEventsBySeverityDto[]>;
 }

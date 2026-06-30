@@ -1,12 +1,11 @@
-import { BullModule } from '@nestjs/bull';
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../../infrastructure/database/postgres/prisma.module';
+import { PrismaModule } from '../../core/infrastructure/database/postgres/prisma.module';
 import { IAlertRepository } from './application/ports/alert-repository.port';
-import { AlertApplicationService } from './application/services/alert-application.service';
 import { CreateAlertUseCase } from './application/use-cases/create-alert.use-case';
 import { ListAlertsUseCase } from './application/use-cases/list-alerts.use-case';
-import { AlertRepositoryAdapter } from './infrastructure/persistence/alert.repository.adapter';
 import { AlertsProcessor } from './infrastructure/processors/alert.processor';
+import { AlertPrismaRepository } from './infrastructure/repositories/alert-prisma.repository';
 import { AlertsController } from './presentation/alerts.controller';
 
 @Module({
@@ -15,10 +14,9 @@ import { AlertsController } from './presentation/alerts.controller';
   providers: [
     CreateAlertUseCase,
     ListAlertsUseCase,
-    AlertApplicationService,
     AlertsProcessor,
-    { provide: IAlertRepository, useClass: AlertRepositoryAdapter },
+    { provide: IAlertRepository, useClass: AlertPrismaRepository },
   ],
-  exports: [IAlertRepository, AlertApplicationService],
+  exports: [IAlertRepository],
 })
 export class AlertsModule {}

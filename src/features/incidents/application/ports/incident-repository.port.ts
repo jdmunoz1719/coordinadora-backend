@@ -1,36 +1,34 @@
-import { Incident } from '../../domain/entities/incident.entity';
+import { PaginationResponseDto } from 'src/core/application/dtos/pagination-response.dto';
+import { IncidentEntity } from '../../domain/entities/incident.entity';
 import { IncidentId } from '../../domain/value-objects/incident-id.vo';
-
-export interface IncidentFilters {
-  applicationId?: string;
-  statusId?: number;
-  severity?: number;
-}
-
-export interface IncidentPagination {
-  page: number;
-  limit: number;
-  filters?: IncidentFilters;
-}
+import { ListIncidentsFilterDto } from '../../presentation/dtos/list-incidents-filter.dto';
+import { ListOpenIncidentsFilterDto } from '../../presentation/dtos/list-open-incidents-filter.dto';
+import { IncidentForValidationDto } from './dtos/incident-for-validation.dto';
+import { IncidentListItemDto } from './dtos/incident-list-item.dto';
 
 /**
  * Port del repositorio de Incidentes.
- * Clase abstracta = token DI (sin string token, type-safe).
  */
 export abstract class IIncidentRepository {
-  abstract create(incident: Incident, eventIds?: string[]): Promise<void>;
+  abstract create(incident: IncidentEntity, eventIds?: string[]): Promise<void>;
 
   abstract findAll(
-    filter: IncidentPagination,
-  ): Promise<{ items: Incident[]; total: number }>;
+    filter: ListIncidentsFilterDto,
+  ): Promise<PaginationResponseDto<IncidentListItemDto>>;
+
+  abstract findAllOpen(
+    filter: ListOpenIncidentsFilterDto,
+  ): Promise<PaginationResponseDto<IncidentListItemDto>>;
 
   abstract existsById(id: IncidentId): Promise<boolean>;
 
-  abstract findByIdForValidation(id: IncidentId): Promise<Incident | null>;
+  abstract findByIdForValidation(
+    id: IncidentId,
+  ): Promise<IncidentForValidationDto | null>;
 
   abstract updateStatus(
     id: IncidentId,
-    newStatusCode: string,
+    newStatusId: number,
     reason?: string,
-  ): Promise<boolean>;
+  ): Promise<void>;
 }

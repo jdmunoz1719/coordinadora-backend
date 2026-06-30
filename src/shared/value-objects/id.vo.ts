@@ -1,11 +1,12 @@
 import { DomainException } from '../exceptions/domain.exception';
 
-export abstract class Id {
+export abstract class Id<TBrand extends string> {
   constructor(public readonly value: string) {
-    if (!value) throw new DomainException('ID_EMPTY', 'Id cannot be empty');
+    if (!value?.trim())
+      throw new DomainException('ID_EMPTY', 'Id cannot be empty');
   }
 
-  equals(other: Id): boolean {
+  equals(other: Id<TBrand>): boolean {
     return this.value === other.value;
   }
 

@@ -1,24 +1,11 @@
-import { Alert } from '../../domain/entities/alert.entity';
-
-export interface AlertFilters {
-  statusId?: number;
-  severity?: number;
-  severityId?: number;
-  applicationId?: string;
-  eventTypeId?: number;
-  dateFrom?: Date;
-  dateTo?: Date;
-}
-
-export interface AlertPagination {
-  page: number;
-  limit: number;
-  filters?: AlertFilters;
-}
+import { PaginationResponseDto } from 'src/core/application/dtos/pagination-response.dto';
+import { AlertEntity } from '../../domain/entities/alert.entity';
+import { ListAlertsFilterDto } from '../../presentation/dtos/list-alerts-filter.dto';
+import { AlertListItemDto } from './dtos/alert-list-item.dto';
 
 export abstract class IAlertRepository {
-  abstract create(alert: Alert): Promise<void>;
+  abstract create(alert: AlertEntity): Promise<void>;
   abstract findAll(
-    pagination: AlertPagination,
-  ): Promise<{ items: Alert[]; total: number }>;
+    filter: ListAlertsFilterDto,
+  ): Promise<PaginationResponseDto<AlertListItemDto>>;
 }

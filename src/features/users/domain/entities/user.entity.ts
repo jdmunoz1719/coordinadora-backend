@@ -5,7 +5,7 @@ export interface UserProps {
   isActive: boolean;
 }
 
-export class User {
+export class UserEntity {
   private readonly props: UserProps;
 
   constructor(props: UserProps) {

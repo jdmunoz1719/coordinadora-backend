@@ -1,48 +1,53 @@
 import { Injectable } from '@nestjs/common';
+import { IApplicationRepository } from 'src/features/applications/application/ports/application-repository.port';
 import { IEventRepository } from 'src/features/events/application/ports/event-repository.port';
-import { IApplicationRepository } from '../../../../features/applications/application/ports/application-repository.port';
-import { IUserRepository } from '../../../../features/users/application/ports/user-repository.port';
-import { ApplicationException } from '../../../../shared/exceptions/application.exception';
-import { DashboardNotifierService } from '../../../../shared/services/dashboard-notifier.service';
-import { IIncidentRepository } from '../../application/ports/incident-repository.port';
-import { Incident } from '../../domain/entities/incident.entity';
-import { CreateIncidentDto } from '../dtos/create-incident.dto';
-import { toIncidentResponseDto } from '../mappers/incident.mapper';
+import { IIncidentStatusRepository } from 'src/features/incident-statuses/application/ports/incident-status-repository.port';
+import { IncidentStatusEntity } from 'src/features/incident-statuses/domain/entities/incident-status.entity';
+import { IUserRepository } from 'src/features/users/application/ports/user-repository.port';
+import { INCIDENT_STATUSES } from 'src/shared/constants/incident-statuses.constants';
+import { ApplicationException } from 'src/shared/exceptions/application.exception';
+import { DashboardNotifierService } from 'src/shared/services/dashboard-notifier.service';
+import { IncidentEntity } from '../../domain/entities/incident.entity';
+import { CreateIncidentDto } from '../../presentation/dtos/create-incident.dto';
+import { IIncidentRepository } from '../ports/incident-repository.port';
 
 @Injectable()
 export class CreateIncidentUseCase {
   constructor(
-    private incidentRepository: IIncidentRepository,
+    private incidentStatusRepository: IIncidentStatusRepository,
     private applicationRepository: IApplicationRepository,
+    private incidentRepository: IIncidentRepository,
     private userRepository: IUserRepository,
     private eventRepository: IEventRepository,
     private notifier: DashboardNotifierService,
   ) {}
 
   async execute(dto: CreateIncidentDto): Promise<string> {
-    await this.validateMasterData(dto);
+    const incidentStatus = await this.validateMasterData(dto);
 
-    const incident = Incident.create({
-      title: dto.title,
-      description: dto.description,
+    const incident = IncidentEntity.create({
+      currentStatusId: incidentStatus.getId(),
       applicationId: dto.applicationId,
-      severityId: dto.severityId,
       assignedToId: dto.assignedToId,
+      description: dto.description,
+      severityId: dto.severityId,
+      title: dto.title,
     });
 
     await this.incidentRepository.create(incident, dto.sourceEventIds);
 
-    const response = toIncidentResponseDto(incident);
-    this.notifier.emit('incident:created', response);
-    return response.id;
+    return incident.getId().value;
   }
 
-  private async validateMasterData(dto: CreateIncidentDto): Promise<void> {
-    const [application, assignee] = await Promise.all([
-      this.applicationRepository.findById(dto.applicationId),
+  private async validateMasterData(
+    dto: CreateIncidentDto,
+  ): Promise<IncidentStatusEntity> {
+    const [application, assignee, incidentStatus] = await Promise.all([
+      this.applicationRepository.existsById(dto.applicationId),
       dto.assignedToId
-        ? this.userRepository.findById(dto.assignedToId)
+        ? this.userRepository.existsById(dto.assignedToId)
         : Promise.resolve(null),
+      this.incidentStatusRepository.findByCode(INCIDENT_STATUSES.OPEN),
     ]);
 
     if (!application)
@@ -56,13 +61,18 @@ export class CreateIncidentUseCase {
         `Assignee '${dto.assignedToId}' not found or inactive`,
       );
 
+    if (!incidentStatus)
+      throw new ApplicationException(
+        'INCIDENT_STATUS_NOT_FOUND',
+        `Incident status '${INCIDENT_STATUSES.OPEN}' not found`,
+      );
+
     if (dto.sourceEventIds && dto.sourceEventIds.length > 0) {
-      const foundEvents = await this.eventRepository.findByIds(
+      const foundEvents = await this.eventRepository.existsByIds(
         dto.sourceEventIds,
       );
-      const foundEventIds = new Set(foundEvents.map((e) => e.getId().value));
       const missingEventIds = dto.sourceEventIds.filter(
-        (id) => !foundEventIds.has(id),
+        (id) => !foundEvents.includes(id),
       );
 
       if (missingEventIds.length > 0) {
@@ -72,5 +82,7 @@ export class CreateIncidentUseCase {
         );
       }
     }
+
+    return incidentStatus;
   }
 }

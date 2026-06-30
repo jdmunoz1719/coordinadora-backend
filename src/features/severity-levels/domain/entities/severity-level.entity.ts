@@ -8,7 +8,7 @@ export interface SeverityLevelProps {
   id: number;
 }
 
-export class SeverityLevel {
+export class SeverityLevelEntity {
   private readonly props: SeverityLevelProps;
 
   constructor(props: SeverityLevelProps) {

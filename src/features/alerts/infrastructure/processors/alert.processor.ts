@@ -1,30 +1,40 @@
-import { Processor, Process } from '@nestjs/bull';
-import type { Job } from 'bull';
-import { Injectable, Logger } from '@nestjs/common';
-import { AlertApplicationService } from '../../application/services/alert-application.service';
-import { DashboardNotifierService } from '../../../../shared/services/dashboard-notifier.service';
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
+import { Job } from 'bullmq';
+import { DashboardNotifierService } from 'src/shared/services/dashboard-notifier.service';
+import { CreateAlertUseCase } from './../../application/use-cases/create-alert.use-case';
 
-export interface AlertJobData {
+interface AlertJobData {
   eventId: string;
   severityId: number;
   applicationId: string;
 }
 
-@Injectable()
 @Processor('alerts')
-export class AlertsProcessor {
+export class AlertsProcessor extends WorkerHost {
   private readonly logger = new Logger(AlertsProcessor.name);
 
   constructor(
-    private readonly alertApplicationService: AlertApplicationService,
+    private readonly createAlertUseCase: CreateAlertUseCase,
     private readonly notifier: DashboardNotifierService,
-  ) {}
+  ) {
+    super();
+  }
 
-  @Process('evaluate')
-  async evaluateAlert(job: Job<AlertJobData>) {
+  async process(job: Job<AlertJobData>): Promise<void> {
+    switch (job.name) {
+      case 'createAlert':
+        await this.handleCreateAlert(job);
+        break;
+      default:
+        this.logger.warn(`Unknown job name: ${job.name}`);
+    }
+  }
+
+  private async handleCreateAlert(job: Job<AlertJobData>): Promise<void> {
     this.logger.log(`Processing alert job ${job.id} for event ${job.data.eventId}`);
     try {
-      const alert = await this.alertApplicationService.create({
+      const alert = await this.createAlertUseCase.execute({
         severityId: job.data.severityId,
         statusId: 1,
         applicationId: job.data.applicationId,
